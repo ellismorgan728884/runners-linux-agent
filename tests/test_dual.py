@@ -43,6 +43,19 @@ class DualAgentTests(unittest.TestCase):
             del env[missing]
             with self.assertRaises(ValueError): run_dual.configurations(env)
 
+    def test_second_worker_has_matching_fleet_labels_distinct_from_first(self):
+        first = dict(run_dual.configurations(self.env()))
+        second = dict(run_dual.configurations({**self.env(), "WORKER_SLOT": "2"}))
+        labels = []
+        for fleet in ["billy", "hetp"]:
+            label = run_agent.configuration(second[fleet])[4]
+            labels.append(label)
+            self.assertIn(" worker 2 #123", label)
+            self.assertNotEqual(label, run_agent.configuration(first[fleet])[4])
+        self.assertEqual(labels[0], labels[1])
+        with self.assertRaises(ValueError):
+            run_dual.configurations({**self.env(), "WORKER_SLOT": "4"})
+
     def test_both_supervisors_are_signalled_before_waiting(self):
         order = []
         children = []

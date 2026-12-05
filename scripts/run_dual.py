@@ -26,7 +26,7 @@ def configurations(source):
             raise ValueError("Missing repository secret: " + secret)
         env = {name: source[name] for name in allowed if name in source}
         env.update(CONTROL_URL=origin, JOIN_TOKEN=source[secret], SERVER_TAG="github-linux-ellis",
-                   WORKER_SLOT="1", ROUTER_PORT=str(port), RUNNER_TEMP=str(root / key))
+                   WORKER_SLOT=source.get("WORKER_SLOT", "1"), ROUTER_PORT=str(port), RUNNER_TEMP=str(root / key))
         run_agent.configuration(env)
         result.append((key, env))
     return result

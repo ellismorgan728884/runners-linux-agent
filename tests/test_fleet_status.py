@@ -59,9 +59,25 @@ class FleetStatusTests(unittest.TestCase):
         for data, expected in [(snapshots(), 0), (snapshots(billy=[]), 1)]:
             output = io.StringIO()
             with patch.object(fleet_status, "collect_statuses", return_value=data), redirect_stdout(output):
-                code = fleet_status.main(["--json", "--run-id", "42"])
+                code = fleet_status.main(["--json", "--slot", "1", "--run-id", "42"])
             self.assertEqual(code, expected)
             self.assertIn('"healthy": ' + ("true" if expected == 0 else "false"), output.getvalue())
+
+    def test_pool_matches_runs_within_each_worker(self):
+        second = agent("77", label="GitHub Linux owner/repo worker 2 #77")
+        data = snapshots(billy=[agent(), second], hetp=[agent(), second])
+        self.assertTrue(fleet_status.build_pool_report(data)["healthy"])
+        self.assertTrue(fleet_status.build_report(data, "77", slot=2)["healthy"])
+        different = agent("78", label="GitHub Linux owner/repo worker 2 #78")
+        data["hetp"]["runs"] = [agent(), different]
+        self.assertFalse(fleet_status.build_pool_report(data)["healthy"])
+
+    def test_full_pool_rejects_an_extra_machine(self):
+        second = agent("77", label="GitHub Linux owner/repo worker 2 #77")
+        extra = agent("88", label="GitHub Linux owner/repo worker 3 #88")
+        data = snapshots(billy=[agent(), second, extra], hetp=[agent(), second])
+        self.assertFalse(fleet_status.build_pool_report(data)["healthy"])
+        self.assertTrue(fleet_status.build_pool_report(data, slots=(2,))["healthy"])
 
 
 if __name__ == "__main__": unittest.main()
